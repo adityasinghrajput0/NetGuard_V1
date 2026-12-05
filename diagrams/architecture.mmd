@@ -1,0 +1,38 @@
+flowchart TB
+    subgraph Capture["Capture Layer (capture/)"]
+        NIC["Network Interface"] -->|Scapy AsyncSniffer| Sniffer["sniffer.py"]
+        Sniffer -->|5-tuple packets| FlowTable["flow_table.py (FlowTable)"]
+        FlowTable -->|Expired flows| Features["features.py (10 features)"]
+        Sniffer -->|SYN / UDP packets| Volumetric["volumetric.py (RateCounter)"]
+    end
+
+    subgraph ML["ML Pipeline (ml/)"]
+        Collect["collect_local.py"] --> LocalCSV[("data/local_captured.csv")]
+        CICIDS[("CICIDS2017 CSVs")] --> Train["train.py (Random Forest)"]
+        LocalCSV --> Train
+        Train --> Model[("ml/artifacts/model.pkl")]
+    end
+
+    subgraph API["API & Inference Layer (api/)"]
+        FastAPI["main.py (FastAPI)"]
+        DB[("database.py (SQLite)")]
+        WS["WebSocket Broadcaster"]
+        Model -->|Load classifier| FastAPI
+        FastAPI -->|Persist flows| DB
+        FastAPI -->|Push live events| WS
+    end
+
+    subgraph UI["Presentation Layer (dashboard/)"]
+        App["app.jsx (React)"]
+        Chart["TrafficChart (60s)"]
+        Table["FlowTable"]
+        Banners["AlertBanner & VolumetricBanner"]
+        App --> Chart
+        App --> Table
+        App --> Banners
+    end
+
+    Features -->|"POST /ingest"| FastAPI
+    Volumetric -->|"POST /ingest/volumetric"| FastAPI
+    DB -->|"GET /flows/recent"| App
+    WS -->|"Live WebSocket stream"| App

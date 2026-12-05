@@ -1,0 +1,13 @@
+flowchart LR
+    NIC["NETWORK INTERFACE"] -->|Raw IP/TCP/UDP Packets| P1(("1.0 Capture & Meter Packets"))
+    P1 -->|Expired Flow Records| P2(("2.0 Classify Flow Traffic"))
+    P1 -->|Per-Destination Packet Counts| P3(("3.0 Detect Volumetric Floods"))
+
+    D1["D1: ML Model Artifacts (model.pkl)"] -->|Trained Classifier| P2
+    P2 -->|Classified Flow Events| D2["D2: Flow Database"]
+    P2 -->|DDoS Flow Alerts| P4(("4.0 Stream & Display Dashboard"))
+    P3 -->|Volumetric Flood Alerts| P4
+
+    D2 -->|Recent Flow History| P4
+    ANALYST["SECURITY ANALYST"] -->|Dashboard View Request| P4
+    P4 -->|Traffic Metrics, Flow Logs & Flood Alerts| ANALYST

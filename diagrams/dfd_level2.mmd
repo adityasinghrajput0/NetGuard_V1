@@ -1,0 +1,8 @@
+flowchart LR
+    IN["From 1.0: Expired Flow Records"] -->|Expired Flow Records| P21(("2.1 Extract Flow Features"))
+    P21 -->|10-Feature Vector| P22(("2.2 Predict Traffic Label"))
+    D1["D1: ML Model Artifacts (model.pkl)"] -->|Trained Classifier| P22
+    P22 -->|Flow Label & Confidence| P23(("2.3 Store Flow Event"))
+    P23 -->|Classified Flow Events| D2["D2: Flow Database"]
+    P22 -->|DDoS Verdict| P24(("2.4 Generate Flow Alert"))
+    P24 -->|DDoS Flow Alerts| OUT["To 4.0: Stream & Display Dashboard"]

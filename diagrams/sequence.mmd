@@ -1,0 +1,38 @@
+sequenceDiagram
+    autonumber
+    participant NIC as Network Interface
+    participant Sniffer as Sniffer (sniffer.py)
+    participant FT as FlowTable & Features
+    participant RC as RateCounter (volumetric.py)
+    participant API as FastAPI + ML Model
+    participant DB as Database (database.py)
+    participant UI as React Dashboard (app.jsx)
+
+    UI->>API: GET /flows/recent (hydrate history)
+    API->>DB: Query recent flows
+    DB-->>API: Recent flow records
+    API-->>UI: Return recent flows
+    UI->>API: Connect WebSocket (/ws)
+
+    loop Every captured packet
+        NIC->>Sniffer: Raw IP/TCP/UDP packet
+        Sniffer->>FT: add(PacketRecord)
+        Sniffer->>RC: add(dst_ip, dst_port, proto, flags)
+    end
+
+    Note over Sniffer,RC: Every 1.0 second
+    Sniffer->>FT: flush(now)
+    FT-->>Sniffer: Expired flows
+    Sniffer->>API: POST /ingest (10-feature vectors)
+    API->>API: Random Forest predict(Normal / DDoS)
+    API->>DB: Save classified flow
+    API-->>UI: WebSocket push (flow event)
+    UI->>UI: Update 60s chart, flow log & AlertBanner
+
+    Sniffer->>RC: flush(1.0)
+    alt rate_pps >= 500
+        RC-->>Sniffer: VolumetricAlert
+        Sniffer->>API: POST /ingest/volumetric
+        API-->>UI: WebSocket push (volumetric event)
+        UI->>UI: Show VolumetricBanner (10s)
+    end

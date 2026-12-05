@@ -1,0 +1,4 @@
+flowchart LR
+    NIC["NETWORK INTERFACE"] -->|Raw IP/TCP/UDP Packets| SYS(("0 NetGuard DDoS Detection System"))
+    ANALYST["SECURITY ANALYST"] -->|Dashboard View Request| SYS
+    SYS -->|Traffic Metrics, Flow Logs & Flood Alerts| ANALYST
